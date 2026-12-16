@@ -43,7 +43,7 @@
 .dv-label.dv-on .dv-l-title { text-decoration: underline; text-underline-offset: 3px; }
 .dv-hovering .dv-label:not(.dv-on) { opacity: 0.45; }
 .dv-open .dv-label { opacity: 0.25; }
-.dv-open .dv-label.dv-current { opacity: 1; }
+.dv-open .dv-label.dv-current { opacity: 0; }
 
 .dv-hint {
   position: absolute;
