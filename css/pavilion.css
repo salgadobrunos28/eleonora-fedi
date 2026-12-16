@@ -160,9 +160,8 @@
 }
 .pv-focused .pv-hint { opacity: 0; }
 
-/* ecrãs estreitos: só o título na legenda, a ficha ocupa a largura */
-.pv-narrow .pv-label { font-size: 9px; }
-.pv-narrow .pv-l-meta { display: none; }
-.pv-narrow .pv-label[data-state="on"] .pv-l-meta { display: block; }
+/* ecrãs estreitos: só a legenda do projeto da frente, por baixo da planta */
+.pv-narrow .pv-label { display: none; }
+.pv-narrow .pv-label.pv-current { display: flex; text-align: center; white-space: normal; max-width: 70vw; font-size: 10px; }
 .pv-narrow .pv-info { left: 14px; right: 14px; bottom: 14px; max-width: none; font-size: 14px; }
 .pv-narrow .pv-hint { left: 14px; right: auto; bottom: 14px; }

@@ -140,12 +140,23 @@
     var W = 0, H = 0, base = 1, cx = 0, cy = 0;
     var focused = -1, hovered = -1, lastInput = 0;
 
+    var narrow = false;
+    function restTilt() { return narrow ? 0.88 : 1.02; }
     function resize() {
       W = root.clientWidth; H = root.clientHeight;
-      var narrow = W < 700;
+      var was = narrow;
+      narrow = W < 700 || H < 500;
       root.classList.toggle("pv-narrow", narrow);
-      base = Math.min(W / (2 * LABEL_R + (narrow ? 40 : 260)), H / (2 * OUTER * Math.cos(view.tilt) + 2 * 260));
-      cx = W / 2; cy = H / 2 + (narrow ? 10 : 30);
+      if (narrow) {
+        // sem legendas laterais: a planta ocupa a largura toda e a legenda
+        // do projeto da frente fica por baixo
+        base = Math.min(W / (2 * OUTER + 70), H / (2 * OUTER * Math.cos(0.88) + 2 * WALL_H + 260));
+        cx = W / 2; cy = H / 2 - 10;
+      } else {
+        base = Math.min(W / (2 * LABEL_R + 260), H / (2 * OUTER * Math.cos(1.02) + 2 * 260));
+        cx = W / 2; cy = H / 2 + 30;
+      }
+      if (was !== narrow && focused < 0) goal.tilt = restTilt();
     }
 
     function project(x, y, z, v) {
@@ -165,7 +176,7 @@
         "translate3d(" + (cx + view.panX) + "px," + (cy + view.panY) + "px,0) scale3d(" + s + "," + s + "," + s + ") rotateX(" + view.tilt + "rad) rotateZ(" + view.spin + "rad)";
       // posição das legendas: num anel exterior ao nível do chão, depois
       // afastadas na vertical para não se sobreporem (cada lado à parte)
-      var gapY = W < 700 ? 16 : 30;
+      var gapY = 30;
       projects.forEach(function (w) {
         var top = polar(w.R, w.mid, WALL_H);
         var lp = polar(LABEL_R, w.mid, 0);
@@ -182,7 +193,31 @@
         var over = list.length ? list[list.length - 1].b[1] - (H - 60) : 0;
         if (over > 0) list.forEach(function (w) { w.b[1] -= over; });
       });
+      if (narrow) {
+        // o projeto cuja parede está mais à frente (ou o que está em foco)
+        var cur = focused, best = 9;
+        if (cur < 0) projects.forEach(function (w) {
+          var d = Math.abs(wrap(w.mid + view.spin + Math.PI) - Math.PI) + w.R / 2000;
+          if (d < best) { best = d; cur = w.index; }
+        });
+        var fp = polar(OUTER + 34, -view.spin, 0);
+        var fb = project(fp[0], fp[1], fp[2]);
+        projects.forEach(function (w) {
+          var on = w.index === cur && focused < 0;
+          w.label.classList.toggle("pv-current", on);
+          w.line.style.display = w.dot.style.display = on ? "" : "none";
+          if (!on) return;
+          var a = w.a, y = Math.max(fb[1], a[1] + 30);
+          w.line.setAttribute("points", a[0] + "," + a[1] + " " + a[0] + "," + (y - 4));
+          w.dot.setAttribute("cx", a[0]); w.dot.setAttribute("cy", a[1]);
+          w.label.style.transform = "translate(" + Math.max(80, Math.min(W - 80, a[0])) + "px," + y + "px) translate(-50%, 0)";
+          w.label.dataset.state = "on"; w.line.dataset.state = "on"; w.dot.dataset.state = "on";
+        });
+        return;
+      }
       projects.forEach(function (w) {
+        w.line.style.display = w.dot.style.display = "";
+        w.label.classList.remove("pv-current");
         var a = w.a, b = w.b, right = w.right;
         var elbow = [b[0] + (right ? -14 : 14), b[1]];
         w.line.setAttribute("points", a[0] + "," + a[1] + " " + elbow[0] + "," + elbow[1] + " " + b[0] + "," + b[1]);
@@ -222,7 +257,7 @@
     function focus(i) {
       if (i < 0) {
         focused = -1;
-        goal.zoom = 1; goal.panX = 0; goal.panY = 0; goal.tilt = 1.02;
+        goal.zoom = 1; goal.panX = 0; goal.panY = 0; goal.tilt = restTilt();
         root.classList.remove("pv-focused");
         info.innerHTML = "";
         mark();
@@ -232,12 +267,12 @@
       var w = projects[i];
       goal.spin = nearest(view.spin, -w.mid);
       goal.tilt = 1.3;
-      goal.zoom = Math.max(1.4, Math.min(3.2, (W < 700 ? 0.92 : 0.55) * W / (base * w.len)));
+      goal.zoom = Math.max(1.4, Math.min(3.2, (narrow ? 0.9 : 0.55) * W / (base * w.len)));
       var probe = { spin: goal.spin, tilt: goal.tilt, zoom: goal.zoom, panX: 0, panY: 0 };
       var m = polar(w.R, w.mid, WALL_H / 2);
       var pt = project(m[0], m[1], m[2], probe);
       goal.panX = cx - pt[0];
-      goal.panY = cy - pt[1] - (W < 700 ? H * 0.12 : H * 0.05);
+      goal.panY = cy - pt[1] - (narrow ? H * 0.1 : H * 0.05);
       root.classList.add("pv-focused");
       mark();
       var p = w.p;
