@@ -306,7 +306,9 @@ export function mount(root, data) {
   let drag = null, pinch = null;
   const cv = renderer.domElement;
   cv.addEventListener("pointerdown", e => {
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // a pinça só conta com dedos; o rato nunca entra no mapa de ponteiros
+    if (e.pointerType === "touch") pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    else pointers.clear();
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: goalZoom };
