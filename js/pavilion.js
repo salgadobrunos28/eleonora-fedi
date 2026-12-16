@@ -102,7 +102,7 @@
         var c = counts[pi];
         var start = ang + gap / 2;
         var mid = start + step * c / 2;
-        var wall = { p: p, R: R, mid: mid, panels: [], index: projects.length };
+        var wall = { p: p, R: R, mid: mid, panels: [], index: projects.length, len: 2 * R * Math.sin(step * c / 2) };
         for (var k = 0; k < c; k++) {
           var th = start + step * (k + 0.5);
           var panel = el("div", "pv-panel", scene);
@@ -210,6 +210,14 @@
       requestAnimationFrame(tick);
     }
 
+    // paredes ativas: as do projeto em foco ou, sem foco, as do projeto sob o rato
+    function mark() {
+      var on = focused >= 0 ? focused : hovered;
+      projects.forEach(function (w) {
+        w.panels.forEach(function (pn) { pn.classList.toggle("pv-active", w.index === on); });
+      });
+    }
+
     // foco num projeto
     function focus(i) {
       if (i < 0) {
@@ -217,19 +225,21 @@
         goal.zoom = 1; goal.panX = 0; goal.panY = 0; goal.tilt = 1.02;
         root.classList.remove("pv-focused");
         info.innerHTML = "";
+        mark();
         return;
       }
       focused = i;
       var w = projects[i];
       goal.spin = nearest(view.spin, -w.mid);
-      goal.tilt = 1.18;
-      goal.zoom = W < 700 ? 2.3 : 2.1;
+      goal.tilt = 1.3;
+      goal.zoom = Math.max(1.4, Math.min(3.2, (W < 700 ? 0.92 : 0.55) * W / (base * w.len)));
       var probe = { spin: goal.spin, tilt: goal.tilt, zoom: goal.zoom, panX: 0, panY: 0 };
       var m = polar(w.R, w.mid, WALL_H / 2);
       var pt = project(m[0], m[1], m[2], probe);
       goal.panX = cx - pt[0];
       goal.panY = cy - pt[1] - (W < 700 ? H * 0.12 : H * 0.05);
       root.classList.add("pv-focused");
+      mark();
       var p = w.p;
       info.innerHTML =
         '<div class="pv-i-title"></div><div class="pv-i-meta"></div><div class="pv-i-place"></div>' +
@@ -259,7 +269,7 @@
       if (!drag) {
         var t = e.target.closest && e.target.closest("[data-project]");
         var h = t ? +t.dataset.project : -1;
-        if (h !== hovered) { hovered = h; root.classList.toggle("pv-hovering", h >= 0); }
+        if (h !== hovered) { hovered = h; root.classList.toggle("pv-hovering", h >= 0); mark(); }
         return;
       }
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;

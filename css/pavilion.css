@@ -69,9 +69,9 @@
 }
 .pv-back { transform: rotateY(180deg); }
 
-.pv-hovering .pv-face,
-.pv-focused .pv-face { filter: grayscale(1) contrast(0.85); opacity: 0.45; }
-.pv-hovering .pv-panel:hover .pv-face { filter: none; opacity: 1; }
+.pv-hovering .pv-face { filter: grayscale(1) contrast(0.85); opacity: 0.45; }
+.pv-focused .pv-face { filter: grayscale(1) contrast(0.85); opacity: 0.1; }
+.pv .pv-active .pv-face { filter: none; opacity: 1; }
 
 /* linhas de chamada e legendas */
 .pv-lines {
