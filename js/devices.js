@@ -13,7 +13,7 @@
        mount(elemento, { projects: [ { title, date, role, place, text, images, device } ] })
 */
 import * as THREE from "../vendor/three.module.min.js";
-import { BUILDERS, inkMat } from "./models.js";
+import { BUILDERS, inkMat } from "./models.js?v=2";
 
 const ISO = new THREE.Vector3(1, 1, 1).normalize();
 const SPACING = 1250;
@@ -45,9 +45,8 @@ export function mount(root, data) {
   const canvasWrap = el("div", "dv-canvas", root);
   const labels = el("div", "dv-labels", root);
   const sheet = el("aside", "dv-sheet", root);
-  const scale = el("div", "dv-scale", root);
   const hint = el("div", "dv-hint", root);
-  hint.textContent = "arrastar para mover, passar por cima para rodar, clicar para abrir";
+  hint.textContent = "arrastar para mover, clicar para abrir";
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -111,7 +110,7 @@ export function mount(root, data) {
     lab.type = "button";
     lab.innerHTML = '<span class="dv-l-title"></span><span class="dv-l-meta"></span>';
     lab.querySelector(".dv-l-title").textContent = shortTitle(p.title);
-    lab.querySelector(".dv-l-meta").textContent = p.date + (p.deviceName ? "  " + p.deviceName : d.modelled ? "" : "  (por modelar)");
+    lab.querySelector(".dv-l-meta").textContent = p.date;
     lab.addEventListener("click", () => open(i));
     lab.addEventListener("pointerenter", () => setHover(d));
     lab.addEventListener("pointerleave", () => setHover(null));
@@ -148,7 +147,7 @@ export function mount(root, data) {
   }
 
   // câmara
-  let W = 1, H = 1, sheetW = 0;
+  let W = 1, H = 1;
   function resize() {
     W = root.clientWidth; H = root.clientHeight;
     renderer.setSize(W, H, false);
@@ -233,10 +232,11 @@ export function mount(root, data) {
     close.type = "button";
     close.textContent = "fechar";
     close.addEventListener("click", () => closeSheet());
-    el("h2", "dv-s-title", sheet).textContent = p.title;
-    el("div", "dv-s-meta", sheet).textContent = p.date + "  " + p.role;
+    const info = el("div", "dv-s-info", sheet);
+    el("h2", "dv-s-title", info).textContent = p.title;
+    el("div", "dv-s-meta", info).textContent = p.date + "  " + p.role;
     if (p.text) {
-      const t = el("div", "dv-s-text", sheet);
+      const t = el("div", "dv-s-text", info);
       p.text.forEach(line => {
         const row = el("div", "", t);
         const m = line.match(/^([^:]{2,40}):\s*(.*)$/);
@@ -244,32 +244,46 @@ export function mount(root, data) {
         else row.textContent = line;
       });
     } else if (p.place) {
-      el("div", "dv-s-text", sheet).textContent = p.place;
+      el("div", "dv-s-text", info).textContent = p.place;
     }
     if (p.link) {
-      const a = el("a", "dv-s-link", sheet);
+      const a = el("a", "dv-s-link", info);
       a.href = p.link; a.target = "_blank"; a.rel = "noopener";
       a.textContent = p.link.replace(/^https?:\/\//, "").replace(/\/$/, "");
     }
     const gal = el("div", "dv-s-images", sheet);
+    gal.addEventListener("wheel", e => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && gal.scrollWidth > gal.clientWidth && !root.classList.contains("dv-narrow")) {
+        gal.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
     (p.images || []).forEach(src => {
       const im = el("img", "", gal);
       im.loading = "lazy"; im.decoding = "async"; im.src = src; im.alt = "";
     });
     sheet.scrollTop = 0;
+    gal.scrollLeft = 0;
     root.classList.add("dv-open");
     devices.forEach(x => x.label.classList.toggle("dv-current", x === d));
-    sheetW = W < 700 ? 0 : Math.min(460, W * 0.4);
-    // centrar o dispositivo na parte livre do ecrã
-    const c = d.holder.position.clone();
-    c.y = d.size[1] * 0.35;
-    goalTarget.copy(c);
-    const span = Math.max(d.size[0], d.size[2]) * 1.2;
-    goalZoom = W < 700 ? Math.min(1.2, (W * 0.85) / span, (H * 0.38) / Math.max(200, d.size[1] * 1.3))
-                       : Math.min(1.2, ((W - sheetW) * 0.62) / span, (H * 0.6) / Math.max(200, d.size[1] * 1.4));
-    // o dispositivo fica no centro da parte livre do ecrã (acima da ficha, em ecrãs estreitos)
-    const freeCx = (W - sheetW) / 2, cy = W < 700 ? H * 0.22 : H / 2;
-    goalTarget.add(screenToWorldDelta(freeCx - W / 2, cy - H / 2, goalZoom));
+    const sheetH = sheet.offsetHeight || H * 0.5;
+    // enquadrar o dispositivo na parte do ecrã acima da ficha
+    const free = H - sheetH;
+    const a = d.spin.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
+    const hx = d.size[0] / 2, hz = d.size[2] / 2;
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(c => {
+      const x = d.holder.position.x + c[0] * ca + c[1] * sa;
+      const z = d.holder.position.z - c[0] * sa + c[1] * ca;
+      [0, d.size[1]].forEach(y => {
+        const q = toScreen(x, y, z);
+        minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
+      });
+    });
+    goalZoom = Math.min(1.2, zoom * Math.min((W * (W < 700 ? 0.86 : 0.62)) / (maxX - minX), (free - 90) / (maxY - minY)));
+    goalTarget.set(d.holder.position.x, d.size[1] / 2, d.holder.position.z);
+    const cy = 50 + (free - 50) / 2;
+    goalTarget.add(screenToWorldDelta(0, cy - H / 2, goalZoom));
     invalidate();
   }
   function closeSheet() {
@@ -323,13 +337,9 @@ export function mount(root, data) {
     drag.lx = e.clientX; drag.ly = e.clientY;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
     if (!drag.moved) return;
-    if (drag.device) {
-      drag.device.spin.rotation.y += dx * 0.01;
-    } else {
-      const dl = screenToWorldDelta(dx, dy);
-      target.add(dl); goalTarget.add(dl);
-      cv.style.cursor = "grabbing";
-    }
+    const dl = screenToWorldDelta(dx, dy);
+    target.add(dl); goalTarget.add(dl);
+    cv.style.cursor = "grabbing";
     invalidate();
   });
   function up(e) {
@@ -365,19 +375,6 @@ export function mount(root, data) {
   });
   window.addEventListener("resize", () => { resize(); });
 
-  // barra de escala: 0 a 500 cm medidos sobre um eixo da isometria
-  function drawScale() {
-    const a = toScreen(0, 0, 0), b = toScreen(100, 0, 0);
-    const px = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    let html = '<div class="dv-sc-bar" style="width:' + (px * 5) + 'px">';
-    for (let i = 0; i <= 5; i++) {
-      const show = px >= 30 || i === 0 || i === 5;
-      html += '<span style="left:' + (px * i) + 'px"><i></i>' + (show ? i * 100 : "") + "</span>";
-    }
-    html += '</div><div class="dv-sc-cap">escala métrica em cm</div>';
-    if (scale.dataset.px !== px.toFixed(1)) { scale.innerHTML = html; scale.dataset.px = px.toFixed(1); }
-  }
-
   let last = performance.now();
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000);
@@ -387,10 +384,6 @@ export function mount(root, data) {
     if (target.distanceTo(goalTarget) > 0.05 || Math.abs(zoom - goalZoom) > 1e-4) {
       target.lerp(goalTarget, k);
       zoom += (goalZoom - zoom) * k;
-      moving = true;
-    }
-    if (hovered && hovered.modelled && !drag) {
-      hovered.spin.rotation.y += dt * 0.35;
       moving = true;
     }
     if (moving || dirty) {
@@ -411,7 +404,6 @@ export function mount(root, data) {
         });
         d.label.style.transform = "translate(" + sx + "px," + (my + 10) + "px) translate(-50%, 0)";
       });
-      drawScale();
     }
     requestAnimationFrame(frame);
   }

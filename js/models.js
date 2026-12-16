@@ -346,19 +346,7 @@ export function plinths() {
   tb.add(lines(tl, new THREE.LineBasicMaterial({ color: 0x4a4a4a })));
   g.add(at(tb, 405, 46, -15));
 
-  // três luminárias suspensas: folhas curvas presas ao teto
-  const CEIL = 360;
-  [[-110, 250, -150, 0.1], [40, 235, -175, -0.05], [-40, 205, -120, 0.15]].forEach(l => {
-    const lg = new THREE.Group();
-    const sheet = new THREE.CylinderGeometry(140, 140, 24, 24, 1, true, -0.28, 0.56);
-    sheet.translate(0, 12, -140);
-    lg.add(solid(sheet, { edges: 25 }));
-    lg.add(lines([[-38, 24, -5, -38, CEIL - l[1], -5], [38, 24, -5, 38, CEIL - l[1], -5]], hangerMat));
-    lg.add(at(box(36, 4, 8, { fill: COLORS.ink, edges: false }), -20, CEIL - l[1], -5));
-    g.add(at(lg, l[0], l[1], l[2], l[3]));
-  });
-
-  return { group: g, silhouettes: sil, size: [900, CEIL, 320] };
+  return { group: g, silhouettes: sil, size: [900, 215, 320] };
 }
 
 export const BUILDERS = { pod: pod, plinths: plinths };

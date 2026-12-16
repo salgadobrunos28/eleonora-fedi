@@ -1,11 +1,11 @@
 /* Tela de dispositivos (js/devices.js) */
 
 .dv {
-  --dv-bg: #a2a2a2;
+  --dv-bg: #ffffff;
   --dv-ink: #1e1e1e;
-  --dv-mute: #3d3d3d;
+  --dv-mute: #8a8a8a;
   --dv-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --dv-sheet: min(460px, 40vw);
+  --dv-sheet-h: 44vh;
   position: relative;
   overflow: hidden;
   background: var(--dv-bg);
@@ -45,21 +45,6 @@
 .dv-open .dv-label { opacity: 0.25; }
 .dv-open .dv-label.dv-current { opacity: 1; }
 
-/* barra de escala, como na prancha */
-.dv-scale {
-  position: absolute;
-  left: 18px;
-  bottom: 22px;
-  font-family: var(--dv-mono);
-  font-size: 10px;
-  color: var(--dv-ink);
-  pointer-events: none;
-}
-.dv-sc-bar { position: relative; height: 22px; border-bottom: 1px solid var(--dv-ink); }
-.dv-sc-bar span { position: absolute; bottom: -1px; transform: translateX(-50%); padding-bottom: 7px; }
-.dv-sc-bar span i { position: absolute; left: 50%; bottom: 0; width: 1px; height: 5px; background: var(--dv-ink); }
-.dv-sc-cap { margin-top: 6px; }
-
 .dv-hint {
   position: absolute;
   right: 18px;
@@ -72,29 +57,32 @@
 }
 .dv-open .dv-hint { opacity: 0; }
 
-/* ficha do projeto */
+/* ficha do projeto: sobe de baixo; texto à esquerda, imagens numa faixa horizontal */
 .dv-sheet {
   position: absolute;
-  top: 0;
+  left: 0;
   right: 0;
   bottom: 0;
-  width: var(--dv-sheet);
+  height: var(--dv-sheet-h);
   box-sizing: border-box;
-  padding: 70px 22px 40px;
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 28px;
+  padding: 22px 18px 18px;
   background: #fff;
-  transform: translateX(100%);
+  border-top: 1px solid var(--dv-ink);
+  transform: translateY(100%);
   transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   user-select: text;
   -webkit-user-select: text;
-  touch-action: pan-y;
   z-index: 3;
 }
 .dv-open .dv-sheet { transform: none; }
+.dv-s-info { overflow-y: auto; touch-action: pan-y; padding-right: 8px; }
 .dv-close {
   position: absolute;
-  top: 70px;
-  right: 22px;
+  top: 22px;
+  right: 18px;
   border: 0;
   background: none;
   padding: 0;
@@ -104,29 +92,38 @@
   text-underline-offset: 3px;
   cursor: pointer;
   color: var(--dv-ink);
+  z-index: 1;
 }
-.dv-s-title { font-size: 19px; line-height: 1.25; font-weight: 500; margin: 26px 0 6px; }
+.dv-s-title { font-size: 18px; line-height: 1.25; font-weight: 500; margin: 0 0 6px; }
 .dv-s-meta { font-family: var(--dv-mono); font-size: 11px; color: #666; }
-.dv-s-text { margin-top: 18px; font-size: 12.5px; line-height: 1.5; }
+.dv-s-text { margin-top: 16px; font-size: 12.5px; line-height: 1.5; }
 .dv-s-text b { font-weight: 600; }
 .dv-s-link { display: inline-block; margin-top: 12px; font-size: 12px; font-style: italic; color: var(--dv-ink); }
-.dv-s-images { margin-top: 22px; display: grid; gap: 8px; }
-.dv-s-images img { width: 100%; height: auto; display: block; background: #eee; }
-
-/* ecrãs estreitos: a ficha sobe de baixo e ocupa a parte de baixo do ecrã */
-.dv-narrow .dv-sheet {
-  top: auto;
-  left: 0;
-  width: auto;
-  height: 58%;
-  padding: 18px 16px 30px;
-  transform: translateY(100%);
+.dv-s-images {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding-top: 26px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: thin;
 }
-.dv-narrow.dv-open .dv-sheet { transform: none; }
+.dv-s-images img { height: 100%; width: auto; flex: none; display: block; background: #f2f2f2; }
+
+/* ecrãs estreitos: a ficha ocupa mais altura e rola na vertical, imagens numa faixa */
+.dv-narrow .dv-sheet {
+  height: 58%;
+  display: block;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 18px 16px 24px;
+}
+.dv-narrow .dv-s-info { overflow: visible; padding-right: 0; }
 .dv-narrow .dv-close { top: 18px; right: 16px; }
-.dv-narrow .dv-s-title { margin-top: 0; padding-right: 60px; font-size: 17px; }
+.dv-narrow .dv-s-title { padding-right: 60px; font-size: 17px; }
+.dv-narrow .dv-s-images { height: 220px; padding-top: 0; margin-top: 18px; touch-action: pan-x pan-y; }
 .dv-narrow .dv-hint { display: none; }
 .dv-narrow .dv-label { font-size: 9.5px; }
-.dv-narrow .dv-l-meta { display: none; }
-.dv-narrow .dv-label.dv-current .dv-l-meta { display: block; }
-.dv-narrow .dv-scale { left: 14px; bottom: 16px; }
