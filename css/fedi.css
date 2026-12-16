@@ -1,0 +1,13 @@
+/*
+  eleonorafedi.com: design carregado no Cargo.
+
+  Os seletores seguem o DOM que o Cargo gera (column-set, column-unit,
+  media-item, text-icon). As imagens estão em Shadow DOM: estilizar com
+  media-item::part(media).
+
+  Vazio por agora: entra depois das referências visuais.
+*/
+
+:root {
+  --fedi-ready: 1;
+}

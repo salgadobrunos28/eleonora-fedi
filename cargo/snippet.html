@@ -1,0 +1,14 @@
+<!--
+  Colar uma vez no Cargo, em modo HTML, numa página que apareça em todas as
+  outras (a página fixada do cabeçalho, com o nome e a navegação).
+  Não é preciso voltar a mexer: as alterações chegam pelo GitHub.
+
+  Para ver o site sem o novo design, abrir com ?fedi=off no fim do endereço.
+-->
+<script>
+  if (!/[?&]fedi=off/.test(location.search)) {
+    var s = document.createElement("script");
+    s.src = "https://salgadobrunos28.github.io/eleonora-fedi/cargo/loader.js?t=" + Math.floor(Date.now() / 600000);
+    document.head.appendChild(s);
+  }
+</script>
