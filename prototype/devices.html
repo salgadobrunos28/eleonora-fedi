@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eleonora Fedi: dispositivos (protótipo)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="../css/devices.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #a2a2a2; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1e1e1e; }
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 16px 18px; pointer-events: none;
+  }
+  header > * { pointer-events: auto; }
+  .name { font-size: 20px; letter-spacing: 0.01em; }
+  .side { text-align: right; font-size: 14px; }
+  .nav { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; color: #3d3d3d; margin-top: 6px; }
+  .side a { color: inherit; text-decoration: none; }
+  #devices { position: fixed; inset: 0; height: 100vh; height: 100dvh; }
+  @media (max-width: 699px) { .name { font-size: 16px; } .side { font-size: 12px; } .nav { font-size: 10.5px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="name">ELEONORA FEDI</div>
+  <div class="side">
+    <div><a href="#">About</a>, <a href="#">Email</a></div>
+    <div class="nav">exhibition, education, publications, spaces</div>
+  </div>
+</header>
+<div id="devices"></div>
+
+<script type="module">
+  import { mount } from "../js/devices.js?v=1";
+
+  // Dados tirados de eleonorafedi.com a 16.12.2026. No site, js/fedi.js vai
+  // ler isto diretamente da página do Cargo.
+  const F = "https://freight.cargo.site/w/1000/q/75/i/";
+  const imgs = list => list.map(s => F + s);
+
+  mount(document.getElementById("devices"), { projects: [
+    { title: "Porto Design Biennale 2025 — Time is Present", date: "10.2025", role: "Local Curator", place: "Cities of Porto and Matosinhos",
+      images: imgs(["A3127947796586207181320448934117/NEW-DINERmiguelctavares-5.jpg", "X3127988177394428247066994835685/NEW-DINERmiguelctavares-8.jpg", "G3127988177412874991140704387301/NEW-DINERmiguelctavares-9.jpg", "Q3127988177431321735214413938917/NEW-DINERmiguelctavares-13.jpg"]) },
+    { title: "Qipao — Elegance and Style", date: "12.2025", role: "Exhibition Designer", place: "Paço do Concelho, Porto",
+      images: imgs(["S2864539280769182976340796408037/DSC00278.jpg", "H2864539280750736232267086856421/DSC00268.jpg", "G2864539280732289488193377304805/DSC00224.jpg", "T2864539280695396000045958201573/DSC00200.jpg"]) },
+    { title: "Galiza — Processos e Formas", date: "11.2023", role: "Exhibition Designer", device: "plinths", deviceName: "plintos e objetos",
+      text: ["Location: Galeria Municipal de Matosinhos", "Event: Porto Design Biennale 2023", "Promoter: CM Porto + CM Matosinhos", "Curator: David Barro", "Producer: esad–idea", "Project assistant: Catarina Vieira", "Graphic Design: Cristina Moralejo", "Photography: Bruno Mesquita (esad–idea)"],
+      link: "https://www.portodesignbiennale.pt/pt/edicoes/2023",
+      images: imgs(["S2139643195882848938824182825189/ESAD7372.jpg", "Z2138439140427944882666422960357/ESAD7351.jpg", "A2138520560759171142253893419237/image.jpeg", "U2138520056554315375550719099109/image.jpeg", "U2139643349820928233930391060709/ESAD7462.-ridottajpg.jpg", "D2139655804914952850029965770981/ESAD7406-ridotta.jpg", "N2139643443327473943564108202213/ESAD7428.jpg"]) },
+    { title: "Apagar a Linha — Entre Terra e Água", date: "11.2023", role: "Exhibition Designer", place: "Museu do Porto, Gabinete Triplex",
+      images: imgs(["E2138522510524679501132370575589/image.jpeg", "Y2138716413954625645000630501605/f53e4424-9cfc-4fba-a2a4-42f069aa62ec.jpg", "P2139654073503554091651451093221/1fcb942d-61bf-4444-ae78-57f8e9ad834d.jpg", "C2138522776748089972908619497701/image.jpeg"]) },
+    { title: "Sapatilhas — Do Estado Novo ao Virar do Milénio", date: "02.2023", role: "Exhibition Designer", place: "Casa do Design, Matosinhos",
+      images: imgs(["L2138525404671250713571342713061/image.jpeg", "I2138525575801695485374853054693/image.jpeg", "E2138717461637455311334614532325/IMG_2790.jpg", "V2138525723670795980230618808549/image.jpeg"]) },
+    { title: "Portugal Pop — A Moda em Português 1970-2020", date: "03.2022", role: "Exhibition Designer", device: "pod", deviceName: "cápsula",
+      devicePhoto: "https://freight.cargo.site/w/600/q/75/i/Y2138527961242405377125520277733/image.jpeg",
+      text: ["Location: Casa do Design, Matosinhos", "Promoter: CM Matosinhos + CM Lisboa + esad–idea + MUDE", "Curator: Bárbara Coutinho", "Producer: esad–idea", "Project assistant: Constança Cardoso", "Graphic Design: Inês Nepomuceno, Susana Martins (esad–idea)", "Photography: Bruno Mesquita (esad–idea)"],
+      link: "https://casa-design.pt/pt",
+      images: imgs(["Y2138527961242405377125520277733/image.jpeg", "J2138528292103207083180038062309/image.jpeg", "X2138528447166537766782528946405/image.jpeg", "P2138719848849052634161398710501/IMG_4941.jpg", "B2139658419242863208368749445349/IMG_7234-2.jpg", "J2138720496588024038398594154725/planta-e-corte-ilustrado-catlogo-_-30_03_2022---prata--1.jpg", "X3273333787317661330129618239717/capsula-tcnicos---axonom.jpg", "G2139658013137792425652970619109/IMG_7130.jpg", "N2138719762112461999579087012069/IMG_4994-2.jpg", "H2139658629794000065689571590373/IMG_7625.jpg", "L2138720230438400542917183439077/IMG_7574.jpg", "L2139658516438757732744376910053/IMG_7607.jpg", "D2139658160176789437191806550245/IMG_4815-Editar-2.jpg", "L2138720094651917416341173993701/IMG_7559.jpg", "Y2138529162512826201165231063269/image.jpeg"]) },
+    { title: "D — Coleção em Exposição", date: "10.2021", role: "Exhibition Designer", place: "Casa do Design, Matosinhos",
+      images: imgs(["R2138688951511959862495338594533/IMG_9171.jpg", "V2138690744129655457442145534181/IMG_9201.jpg", "C2138690557946667521491641073893/IMG_9154.jpg", "K2138689927252487641362071322853/IMG_9157.jpg"]) },
+    { title: "Museum of Vibrant Matter", date: "06.2021", role: "Exhibition Design Coordinator", place: "Casa do Design, Matosinhos",
+      images: imgs(["P2138698307184045213916050784485/museu_da_materia_viva-983607df.jpg", "A2138697917699490841612577964261/Cred_Renato-Cruz-Santos_PDB_Inauguracao_Materia-Viva15.jpg", "X2138698060219035555092573749477/Cred_Renato-Cruz-Santos_PDB_Inauguracao_Materia-Viva66.jpg", "T2138698173371363703226963362021/Cred_Renato-Cruz-Santos_PDB_Inauguracao_Materia-Viva103.jpg"]) },
+    { title: "Tempos Modernos — Cerâmica industrial portuguesa entre guerras", date: "07.2021", role: "Exhibition Designer", place: "Casa do Design, Matosinhos",
+      images: imgs(["U2138702868584239296371717079269/Copy-of-ESAD3446.jpg", "X2138702059583831199765621407973/Copy-of-ESAD3321.jpg", "R2138702502305688968794860191973/Copy-of-ESAD3259.jpg", "A2138702389669869654724338024677/Copy-of-ESAD3355.jpg"]) },
+    { title: "Frontiere — Expressões de design contemporâneo", date: "09.2019", role: "Assistant Curator, Editorial Coordinator", place: "Casa do Design, Matosinhos",
+      images: imgs(["I2138709040071596364418177073381/D19B4777.jpg", "O2138708927546457514789912215781/D19B4975-1.jpg", "Y2138709131954828595565453672677/D19B4729-1.jpg", "G2138709612418724739404435063013/D19B4894.jpg"]) },
+    { title: "Abitare Italia — Ícones do design italiano", date: "09.2019", role: "Assistant Curator", place: "Palácio das Artes, Fundação da Juventude, Porto",
+      images: imgs(["L2138705782819314805080390926565/D19B8547.jpg", "V2138706458634230689503523930341/D19B8562.jpg", "O2138705610729639341443983900901/D19B8505.jpg", "J2138705872894766117004131467493/D19B8675.jpg"]) }
+  ]});
+</script>
+</body>
+</html>

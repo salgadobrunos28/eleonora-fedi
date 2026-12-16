@@ -9,6 +9,12 @@ cargo/snippet.html   o que se cola no Cargo, uma vez
 cargo/loader.js      lê version.json e liga o CSS e o JS com ?v=N
 css/fedi.css         design
 js/fedi.js           interações
+js/devices.js        tela de dispositivos (three.js, isometria)
+js/models.js         um construtor por dispositivo (cápsula, plintos...)
+css/devices.css      tela, legendas, ficha
+js/pavilion.js       primeira proposta (pavilhão em CSS 3D), posta de parte
+vendor/              three.js 0.170 (MIT)
+prototype/           protótipos com os dados tirados do site
 version.json         número da versão publicada
 tools/bump-version.sh
 ```
