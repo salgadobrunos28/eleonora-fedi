@@ -163,12 +163,27 @@
       var s = base * view.zoom;
       scene.style.transform =
         "translate3d(" + (cx + view.panX) + "px," + (cy + view.panY) + "px,0) scale3d(" + s + "," + s + "," + s + ") rotateX(" + view.tilt + "rad) rotateZ(" + view.spin + "rad)";
+      // posição das legendas: num anel exterior ao nível do chão, depois
+      // afastadas na vertical para não se sobreporem (cada lado à parte)
+      var gapY = W < 700 ? 16 : 30;
       projects.forEach(function (w) {
         var top = polar(w.R, w.mid, WALL_H);
-        var lp = polar(LABEL_R, w.mid, WALL_H + 70);
-        var a = project(top[0], top[1], top[2]);
-        var b = project(lp[0], lp[1], lp[2]);
-        var right = b[0] >= cx + view.panX;
+        var lp = polar(LABEL_R, w.mid, 0);
+        w.a = project(top[0], top[1], top[2]);
+        w.b = project(lp[0], lp[1], lp[2]);
+        w.right = w.b[0] >= cx + view.panX;
+      });
+      [true, false].forEach(function (side) {
+        var list = projects.filter(function (w) { return w.right === side; })
+          .sort(function (p, q) { return p.b[1] - q.b[1]; });
+        for (var i = 1; i < list.length; i++) {
+          if (list[i].b[1] - list[i - 1].b[1] < gapY) list[i].b[1] = list[i - 1].b[1] + gapY;
+        }
+        var over = list.length ? list[list.length - 1].b[1] - (H - 60) : 0;
+        if (over > 0) list.forEach(function (w) { w.b[1] -= over; });
+      });
+      projects.forEach(function (w) {
+        var a = w.a, b = w.b, right = w.right;
         var elbow = [b[0] + (right ? -14 : 14), b[1]];
         w.line.setAttribute("points", a[0] + "," + a[1] + " " + elbow[0] + "," + elbow[1] + " " + b[0] + "," + b[1]);
         w.dot.setAttribute("cx", a[0]); w.dot.setAttribute("cy", a[1]);
