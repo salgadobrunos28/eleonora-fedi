@@ -39,11 +39,13 @@
   transition: opacity 0.3s;
 }
 .dv-l-title { text-transform: uppercase; letter-spacing: 0.03em; }
+.dv-l-role { color: var(--dv-ink); }
 .dv-l-meta { color: var(--dv-mute); }
 .dv-label.dv-on .dv-l-title { text-decoration: underline; text-underline-offset: 3px; }
 .dv-hovering .dv-label:not(.dv-on) { opacity: 0.45; }
 .dv-open .dv-label { opacity: 0.25; }
-.dv-open .dv-label.dv-current { opacity: 0; }
+.dv-open .dv-label.dv-current { opacity: 1; font-size: 12px; gap: 3px; white-space: normal; max-width: 80vw; text-align: center; }
+.dv-open .dv-label.dv-current .dv-l-title { text-decoration: none; }
 
 .dv-hint {
   position: absolute;

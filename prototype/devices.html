@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Eleonora Fedi: dispositivos (protótipo)</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
-<link rel="stylesheet" href="../css/devices.css?v=5">
+<link rel="stylesheet" href="../css/devices.css?v=6">
 <style>
   html, body { margin: 0; height: 100%; background: #fff; }
   body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1e1e1e; }
@@ -34,7 +34,7 @@
 <div id="devices"></div>
 
 <script type="module">
-  import { mount } from "../js/devices.js?v=5";
+  import { mount } from "../js/devices.js?v=7";
 
   // Dados tirados de eleonorafedi.com a 16.12.2026. No site, js/fedi.js vai
   // ler isto diretamente da página do Cargo.
@@ -46,7 +46,7 @@
       images: imgs(["A3127947796586207181320448934117/NEW-DINERmiguelctavares-5.jpg", "X3127988177394428247066994835685/NEW-DINERmiguelctavares-8.jpg", "G3127988177412874991140704387301/NEW-DINERmiguelctavares-9.jpg", "Q3127988177431321735214413938917/NEW-DINERmiguelctavares-13.jpg"]) },
     { title: "Qipao — Elegance and Style", date: "12.2025", role: "Exhibition Designer", place: "Paço do Concelho, Porto",
       images: imgs(["S2864539280769182976340796408037/DSC00278.jpg", "H2864539280750736232267086856421/DSC00268.jpg", "G2864539280732289488193377304805/DSC00224.jpg", "T2864539280695396000045958201573/DSC00200.jpg"]) },
-    { title: "Galiza — Processos e Formas", date: "11.2023", role: "Exhibition Designer", device: "plinths", deviceName: "plintos e objetos",
+    { title: "Galiza — Processos e Formas", date: "11.2023", role: "Exhibition Designer", device: "plinths",
       text: ["Location: Galeria Municipal de Matosinhos", "Event: Porto Design Biennale 2023", "Promoter: CM Porto + CM Matosinhos", "Curator: David Barro", "Producer: esad–idea", "Project assistant: Catarina Vieira", "Graphic Design: Cristina Moralejo", "Photography: Bruno Mesquita (esad–idea)"],
       link: "https://www.portodesignbiennale.pt/pt/edicoes/2023",
       images: imgs(["S2139643195882848938824182825189/ESAD7372.jpg", "Z2138439140427944882666422960357/ESAD7351.jpg", "A2138520560759171142253893419237/image.jpeg", "U2138520056554315375550719099109/image.jpeg", "U2139643349820928233930391060709/ESAD7462.-ridottajpg.jpg", "D2139655804914952850029965770981/ESAD7406-ridotta.jpg", "N2139643443327473943564108202213/ESAD7428.jpg"]) },
@@ -54,7 +54,7 @@
       images: imgs(["E2138522510524679501132370575589/image.jpeg", "Y2138716413954625645000630501605/f53e4424-9cfc-4fba-a2a4-42f069aa62ec.jpg", "P2139654073503554091651451093221/1fcb942d-61bf-4444-ae78-57f8e9ad834d.jpg", "C2138522776748089972908619497701/image.jpeg"]) },
     { title: "Sapatilhas — Do Estado Novo ao Virar do Milénio", date: "02.2023", role: "Exhibition Designer", place: "Casa do Design, Matosinhos",
       images: imgs(["L2138525404671250713571342713061/image.jpeg", "I2138525575801695485374853054693/image.jpeg", "E2138717461637455311334614532325/IMG_2790.jpg", "V2138525723670795980230618808549/image.jpeg"]) },
-    { title: "Portugal Pop — A Moda em Português 1970-2020", date: "03.2022", role: "Exhibition Designer", device: "pod", deviceName: "cápsula",
+    { title: "Portugal Pop — A Moda em Português 1970-2020", date: "03.2022", role: "Exhibition Designer", device: "pod", ry: 0.72,
       devicePhoto: "https://freight.cargo.site/w/600/q/75/i/Y2138527961242405377125520277733/image.jpeg",
       text: ["Location: Casa do Design, Matosinhos", "Promoter: CM Matosinhos + CM Lisboa + esad–idea + MUDE", "Curator: Bárbara Coutinho", "Producer: esad–idea", "Project assistant: Constança Cardoso", "Graphic Design: Inês Nepomuceno, Susana Martins (esad–idea)", "Photography: Bruno Mesquita (esad–idea)"],
       link: "https://casa-design.pt/pt",

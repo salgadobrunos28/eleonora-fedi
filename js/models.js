@@ -35,8 +35,8 @@ function fillMat(color, map) {
   }
   return fills[color];
 }
-export const inkMat = new THREE.LineBasicMaterial({ color: COLORS.ink });
-const hangerMat = new THREE.LineBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.55 });
+export const inkMat = new THREE.LineBasicMaterial({ color: COLORS.ink, depthWrite: false });
+const hangerMat = new THREE.LineBasicMaterial({ color: COLORS.ink, transparent: true, opacity: 0.55, depthWrite: false });
 
 // sólido com preenchimento e arestas acima de um ângulo
 function solid(geo, opts) {
@@ -46,6 +46,7 @@ function solid(geo, opts) {
   g.add(mesh);
   if (opts.edges !== false) {
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, opts.edges || 20), inkMat);
+    e.renderOrder = 1; // depois dos preenchimentos: as linhas não escrevem profundidade
     g.add(e);
   }
   return g;
@@ -75,7 +76,9 @@ function lines(segments, mat) {
   segments.forEach(s => pos.push(s[0], s[1], s[2], s[3], s[4], s[5]));
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.LineSegments(geo, mat || inkMat);
+  const ls = new THREE.LineSegments(geo, mat || inkMat);
+  ls.renderOrder = 1;
+  return ls;
 }
 
 // parede de espessura t ao longo de uma linha no chão (pontos [x, z])
@@ -109,20 +112,21 @@ function textTexture(head, seed) {
   x.fillText("(   " + head + "   )", c.width / 2, 46);
   let s = seed || 1;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  x.fillStyle = "#555";
-  let y = 86;
+  // blocos de texto em barras largas: a esta escala lê-se como mancha de texto, sem moiré
+  x.fillStyle = "#9a9a9a";
+  let y = 88;
   for (let block = 0; block < 2; block++) {
-    const n = 15 + Math.floor(rnd() * 5);
+    const n = 8 + Math.floor(rnd() * 3);
     for (let i = 0; i < n; i++) {
-      const w = i === n - 1 ? 120 + rnd() * 120 : 280 + rnd() * 30;
-      x.fillRect((c.width - 300) / 2, y, w, 4);
-      y += 10;
+      const w = i === n - 1 ? 110 + rnd() * 100 : 270 + rnd() * 30;
+      x.fillRect((c.width - 300) / 2, y, w, 7);
+      y += 15;
     }
-    y += 24;
+    y += 30;
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 function photoTexture(url, onload) {
@@ -295,7 +299,7 @@ export function plinths() {
     const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, r = 6 + rnd() * 20, q = Math.sqrt(1 - u * u);
     wl.push([0, 32, 0, Math.cos(th) * q * r, 32 + u * r * 0.7, Math.sin(th) * q * r]);
   }
-  const wire = lines(wl, new THREE.LineBasicMaterial({ color: 0x4a4a4a }));
+  const wire = lines(wl, new THREE.LineBasicMaterial({ color: 0x4a4a4a, depthWrite: false }));
   g.add(at(wire, 270, 108, -90));
 
   // cadeira de braços em madeira, assento em ripas, sobre estrado
@@ -343,7 +347,7 @@ export function plinths() {
     tl.push([Math.cos(a) * 20, 0, Math.sin(a) * 20, 0, 36, 0]);
     tl.push([0, 36, 0, Math.cos(a + 1) * 22, 72, Math.sin(a + 1) * 22]);
   }
-  tb.add(lines(tl, new THREE.LineBasicMaterial({ color: 0x4a4a4a })));
+  tb.add(lines(tl, new THREE.LineBasicMaterial({ color: 0x4a4a4a, depthWrite: false })));
   g.add(at(tb, 405, 46, -15));
 
   return { group: g, silhouettes: sil, size: [900, 215, 320] };

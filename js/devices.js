@@ -13,7 +13,7 @@
        mount(elemento, { projects: [ { title, date, role, place, text, images, device } ] })
 */
 import * as THREE from "../vendor/three.module.min.js";
-import { BUILDERS, inkMat } from "./models.js?v=2";
+import { BUILDERS, inkMat } from "./models.js?v=4";
 
 const ISO = new THREE.Vector3(1, 1, 1).normalize();
 const SPACING = 1250;
@@ -48,13 +48,60 @@ export function mount(root, data) {
   const hint = el("div", "dv-hint", root);
   hint.textContent = "arrastar para mover, clicar para abrir";
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(DPR);
+  renderer.setClearColor(0xffffff, 1);
+
+  // Desenho técnico em duas passagens: a cena é desenhada a 2x numa textura com
+  // profundidade; depois, no ecrã, cada mudança brusca de profundidade (o
+  // laplaciano) vira um traço de contorno, com espessura constante em píxeis.
+  // As arestas vivas das peças vêm das linhas do modelo, mais finas: dá a
+  // hierarquia de traço de um desenho técnico (contorno grosso, aresta fina).
+  const SS = 2;
+  const rt = new THREE.WebGLRenderTarget(2, 2, {
+    depthTexture: new THREE.DepthTexture(2, 2),
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
+  });
+  const post = new THREE.ShaderMaterial({
+    uniforms: {
+      tColor: { value: rt.texture }, tDepth: { value: rt.depthTexture },
+      texel: { value: new THREE.Vector2() }, range: { value: 1 }, thresh: { value: 1 },
+      ink: { value: new THREE.Color(0x1e1e1e) }
+    },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: [
+      "uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 texel; uniform float range; uniform float thresh; uniform vec3 ink;",
+      "varying vec2 vUv;",
+      "float d(vec2 p){ return texture2D(tDepth, p).x * range; }",
+      "float edge(vec2 p){",
+      "  float c = d(p);",
+      "  float l = d(p - vec2(texel.x, 0.0)), r = d(p + vec2(texel.x, 0.0));",
+      "  float u = d(p - vec2(0.0, texel.y)), w = d(p + vec2(0.0, texel.y));",
+      "  float lap = abs(4.0 * c - l - r - u - w);",
+      "  return smoothstep(thresh, thresh * 2.0, lap);",
+      "}",
+      "void main(){",
+      "  vec4 col = texture2D(tColor, vUv);",
+      "  vec2 h = texel * 0.5;",
+      "  float e = 0.25 * (edge(vUv + vec2(-h.x, -h.y)) + edge(vUv + vec2(h.x, -h.y)) + edge(vUv + vec2(-h.x, h.y)) + edge(vUv + vec2(h.x, h.y)));",
+      "  gl_FragColor = vec4(mix(col.rgb, ink, clamp(e * 1.15, 0.0, 1.0)), 1.0);",
+      "  #include <colorspace_fragment>",
+      "}"
+    ].join("\n"),
+    depthTest: false, depthWrite: false
+  });
+  const postScene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post);
+  quad.frustumCulled = false;
+  postScene.add(quad);
+  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasWrap.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -20000, 20000);
+  const NEAR = -12000, FAR = 12000;
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, NEAR, FAR);
   const target = new THREE.Vector3();
   const goalTarget = new THREE.Vector3();
   let zoom = 0.3, goalZoom = 0.3;
@@ -66,35 +113,29 @@ export function mount(root, data) {
   const pickables = [];
   data.projects.forEach((p, i) => {
     const pos = p.position || layout(i);
+    if (p.ry != null) pos.ry = p.ry;
     const holder = new THREE.Group();
     holder.position.set(pos.x, 0, pos.z);
     const spin = new THREE.Group();
     spin.rotation.y = pos.ry || 0;
     holder.add(spin);
     scene.add(holder);
-    const d = { p: p, index: i, holder: holder, spin: spin, silhouettes: [], silLines: null, size: [240, 10, 240], modelled: false, hover: 0 };
+    const d = { p: p, index: i, holder: holder, spin: spin, size: [240, 10, 240], modelled: false, hover: 0 };
 
     const build = p.device && BUILDERS[p.device];
     if (build) {
       const m = build({ photo: p.devicePhoto, onload: invalidate });
       spin.add(m.group);
-      d.silhouettes = m.silhouettes;
       d.size = m.size;
       d.modelled = true;
-      if (d.silhouettes.length) {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(d.silhouettes.length * 12), 3));
-        d.silLines = new THREE.LineSegments(geo, inkMat);
-        d.silLines.frustumCulled = false;
-        spin.add(d.silLines);
-      }
     } else {
       // planta tracejada à espera do dispositivo
       const s = 220;
       const pts = [[-s, -s], [s, -s], [s, s], [-s, s], [-s, -s]].map(q => new THREE.Vector3(q[0], 0, q[1]));
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineDashedMaterial({ color: 0x3a3a3a, dashSize: 14, gapSize: 10 }));
+        new THREE.LineDashedMaterial({ color: 0x3a3a3a, dashSize: 14, gapSize: 10, depthWrite: false }));
       line.computeLineDistances();
+      line.renderOrder = 1;
       spin.add(line);
       d.size = [2 * s, 0, 2 * s];
     }
@@ -108,8 +149,9 @@ export function mount(root, data) {
 
     const lab = el("button", "dv-label", labels);
     lab.type = "button";
-    lab.innerHTML = '<span class="dv-l-title"></span><span class="dv-l-meta"></span>';
+    lab.innerHTML = '<span class="dv-l-title"></span><span class="dv-l-role"></span><span class="dv-l-meta"></span>';
     lab.querySelector(".dv-l-title").textContent = shortTitle(p.title);
+    lab.querySelector(".dv-l-role").textContent = p.role;
     lab.querySelector(".dv-l-meta").textContent = p.date;
     lab.addEventListener("click", () => open(i));
     lab.addEventListener("pointerenter", () => setHover(d));
@@ -118,39 +160,14 @@ export function mount(root, data) {
     devices.push(d);
   });
 
-  // linhas de contorno das superfícies curvas, para a direção de vista atual
-  const tmpDir = new THREE.Vector3();
-  function updateSilhouettes(d) {
-    if (!d.silLines) return;
-    camera.getWorldDirection(tmpDir);
-    const ang = d.spin.rotation.y;
-    // direção de vista no referencial do dispositivo (só interessa a horizontal)
-    const lx = tmpDir.x * Math.cos(ang) - tmpDir.z * Math.sin(ang);
-    const lz = tmpDir.x * Math.sin(ang) + tmpDir.z * Math.cos(ang);
-    const base = Math.atan2(lz, lx);
-    const arr = d.silLines.geometry.attributes.position.array;
-    let k = 0;
-    d.silhouettes.forEach(s => {
-      [base + Math.PI / 2, base - Math.PI / 2].forEach(t => {
-        let a = t;
-        const TAU = Math.PI * 2;
-        while (a < s.a0) a += TAU;
-        while (a > s.a0 + TAU) a -= TAU;
-        const inside = a <= s.a1 + 1e-6;
-        const x = s.cx + s.r * Math.cos(a), z = s.cz + s.r * Math.sin(a);
-        arr[k++] = x; arr[k++] = inside ? s.y0 : 0; arr[k++] = z;
-        arr[k++] = x; arr[k++] = inside ? s.y1 : 0; arr[k++] = z;
-        if (!inside) { arr[k - 6] = arr[k - 3] = 0; arr[k - 4] = arr[k - 1] = 0; arr[k - 5] = arr[k - 2] = 0; }
-      });
-    });
-    d.silLines.geometry.attributes.position.needsUpdate = true;
-  }
-
   // câmara
   let W = 1, H = 1;
   function resize() {
     W = root.clientWidth; H = root.clientHeight;
     renderer.setSize(W, H, false);
+    const rw = Math.round(W * Math.max(SS, DPR)), rh = Math.round(H * Math.max(SS, DPR));
+    rt.setSize(rw, rh);
+    post.uniforms.texel.value.set(1 / rw, 1 / rh);
     renderer.domElement.style.width = W + "px";
     renderer.domElement.style.height = H + "px";
     root.classList.toggle("dv-narrow", W < 700);
@@ -233,8 +250,6 @@ export function mount(root, data) {
     close.textContent = "fechar";
     close.addEventListener("click", () => closeSheet());
     const info = el("div", "dv-s-info", sheet);
-    el("h2", "dv-s-title", info).textContent = p.title;
-    el("div", "dv-s-meta", info).textContent = p.date + "  " + p.role;
     if (p.text) {
       const t = el("div", "dv-s-text", info);
       p.text.forEach(line => {
@@ -265,7 +280,10 @@ export function mount(root, data) {
     sheet.scrollTop = 0;
     gal.scrollLeft = 0;
     root.classList.add("dv-open");
-    devices.forEach(x => x.label.classList.toggle("dv-current", x === d));
+    devices.forEach(x => {
+      x.label.classList.toggle("dv-current", x === d);
+      x.label.querySelector(".dv-l-title").textContent = x === d ? x.p.title : shortTitle(x.p.title);
+    });
     const sheetH = sheet.offsetHeight || H * 0.5;
     // enquadrar o dispositivo na parte do ecrã acima da ficha
     const free = H - sheetH;
@@ -280,14 +298,24 @@ export function mount(root, data) {
         minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
       });
     });
-    goalZoom = Math.min(1.2, zoom * Math.min((W * (W < 700 ? 0.86 : 0.62)) / (maxX - minX), (free - 90) / (maxY - minY)));
+    const capH = W < 700 ? 62 : 74, top = W < 700 ? 70 : 64;
+    goalZoom = Math.min(1.2, zoom * Math.min((W * (W < 700 ? 0.86 : 0.6)) / (maxX - minX), (free - top - capH - 24) / (maxY - minY)));
+    // o centro da caixa do objeto no ecrã, à escala final
+    const k = goalZoom / zoom;
+    const devH = (maxY - minY) * k;
+    const block = devH + capH;
+    const blockTop = top + (free - top - block) / 2;
+    const wantCy = blockTop + devH / 2;
     goalTarget.set(d.holder.position.x, d.size[1] / 2, d.holder.position.z);
-    const cy = 50 + (free - 50) / 2;
-    goalTarget.add(screenToWorldDelta(0, cy - H / 2, goalZoom));
+    goalTarget.add(screenToWorldDelta(0, wantCy - H / 2, goalZoom));
     invalidate();
   }
   function closeSheet() {
     opened = -1;
+    devices.forEach(x => {
+      x.label.classList.remove("dv-current");
+      x.label.querySelector(".dv-l-title").textContent = shortTitle(x.p.title);
+    });
     root.classList.remove("dv-open");
     invalidate();
   }
@@ -391,8 +419,14 @@ export function mount(root, data) {
     if (moving || dirty) {
       dirty = false;
       placeCamera();
-      devices.forEach(updateSilhouettes);
+      renderer.setRenderTarget(rt);
+      renderer.clear();
       renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      // limiar em cm: cerca de 2,5 vezes o tamanho de um texel no chão
+      post.uniforms.range.value = FAR - NEAR;
+      post.uniforms.thresh.value = 2.5 / (zoom * Math.max(SS, DPR));
+      renderer.render(postScene, postCam);
       devices.forEach(d => {
         // legenda por baixo do ponto mais baixo da planta do dispositivo
         const a = d.spin.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
