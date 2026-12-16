@@ -178,30 +178,39 @@ export function mount(root, data) {
     return right.multiplyScalar(-dx / z).add(up.multiplyScalar(dy / z));
   }
 
-  // enquadrar todos os dispositivos (ou só os modelados) no arranque
+  // enquadrar os dispositivos (ou só os modelados) no arranque
   function fit(only) {
     const list = devices.filter(d => !only || d.modelled);
-    const box = new THREE.Box3();
+    const pts = [];
     list.forEach(d => {
-      const s = d.size;
-      box.expandByPoint(new THREE.Vector3(d.holder.position.x - s[0] / 2, 0, d.holder.position.z - s[2] / 2));
-      box.expandByPoint(new THREE.Vector3(d.holder.position.x + s[0] / 2, s[1], d.holder.position.z + s[2] / 2));
+      const a = d.spin.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
+      const hx = d.size[0] / 2, hz = d.size[2] / 2;
+      [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(c => {
+        const x = d.holder.position.x + c[0] * ca + c[1] * sa;
+        const z = d.holder.position.z - c[0] * sa + c[1] * ca;
+        pts.push([x, 0, z], [x, d.size[1], z]);
+      });
     });
-    const c = box.getCenter(new THREE.Vector3());
-    goalTarget.copy(c); target.copy(c);
-    zoom = goalZoom = 0.3;
-    placeCamera();
-    // medir no ecrã e ajustar o zoom
-    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-    [box.min.x, box.max.x].forEach(x => [box.min.y, box.max.y].forEach(y => [box.min.z, box.max.z].forEach(z => {
-      const q = toScreen(x, y, z);
-      minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
-    })));
-    const f = Math.min((W - 120) / (maxX - minX), (H - 200) / (maxY - minY));
-    zoom = goalZoom = Math.max(0.05, Math.min(1.2, 0.3 * f));
-    // descer o centro um pouco por causa do cabeçalho
-    const dl = screenToWorldDelta(0, -30);
-    target.add(dl); goalTarget.copy(target);
+    const c = new THREE.Vector3();
+    pts.forEach(q => c.add(new THREE.Vector3(q[0], q[1], q[2])));
+    c.divideScalar(pts.length);
+    target.copy(c); zoom = 0.3;
+    // duas passagens: medir no ecrã, corrigir o zoom e o centro
+    for (let pass = 0; pass < 2; pass++) {
+      placeCamera();
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      pts.forEach(q => {
+        const s2 = toScreen(q[0], q[1], q[2]);
+        minX = Math.min(minX, s2[0]); maxX = Math.max(maxX, s2[0]); minY = Math.min(minY, s2[1]); maxY = Math.max(maxY, s2[1]);
+      });
+      if (pass === 0) {
+        zoom = Math.max(0.05, Math.min(1.2, zoom * Math.min((W - 140) / (maxX - minX), (H - 230) / (maxY - minY))));
+      } else {
+        // centro do conjunto no centro do ecrã, 20 px abaixo por causa do cabeçalho
+        target.add(screenToWorldDelta(W / 2 - (minX + maxX) / 2, H / 2 + 20 - (minY + maxY) / 2));
+      }
+    }
+    goalTarget.copy(target); goalZoom = zoom;
   }
 
   // passar por cima
