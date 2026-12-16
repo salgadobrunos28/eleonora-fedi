@@ -141,7 +141,7 @@
     var focused = -1, hovered = -1, lastInput = 0;
 
     var narrow = false;
-    function restTilt() { return narrow ? 0.88 : 1.02; }
+    function restTilt() { return narrow ? (H > W * 1.3 ? 0.62 : 0.88) : 1.02; }
     function resize() {
       W = root.clientWidth; H = root.clientHeight;
       var was = narrow;
@@ -150,7 +150,8 @@
       if (narrow) {
         // sem legendas laterais: a planta ocupa a largura toda e a legenda
         // do projeto da frente fica por baixo
-        base = Math.min(W / (2 * OUTER + 70), H / (2 * OUTER * Math.cos(0.88) + 2 * WALL_H + 260));
+        var tt = restTilt();
+        base = Math.min(W / (2 * OUTER + 70), H / (2 * OUTER * Math.cos(tt) + 2 * WALL_H * Math.sin(tt) + 260));
         cx = W / 2; cy = H / 2 - 10;
       } else {
         base = Math.min(W / (2 * LABEL_R + 260), H / (2 * OUTER * Math.cos(1.02) + 2 * 260));
