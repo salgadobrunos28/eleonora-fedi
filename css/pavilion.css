@@ -1,0 +1,168 @@
+/* Pavilhão (js/pavilion.js) */
+
+.pv {
+  --pv-ink: #1a1a1a;
+  --pv-line: #9a9a9a;
+  --pv-faint: #d6d6d6;
+  --pv-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  color: var(--pv-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.pv-stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+.pv-dragging .pv-stage { cursor: grabbing; }
+
+.pv-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+/* planta */
+.pv-floor {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.pv-floor circle { fill: none; }
+.pv-c-outer { stroke: var(--pv-line); stroke-width: 1; }
+.pv-c-thin { stroke: var(--pv-faint); stroke-width: 0.6; }
+.pv-c-ring { stroke: var(--pv-line); stroke-width: 0.6; stroke-dasharray: 3 4; }
+.pv-radial { stroke: var(--pv-faint); stroke-width: 0.5; }
+.pv-tick { stroke: var(--pv-line); stroke-width: 0.6; }
+.pv-centre { fill: var(--pv-ink) !important; }
+.pv-deg, .pv-year {
+  font-family: var(--pv-mono);
+  fill: var(--pv-line);
+}
+.pv-deg { font-size: 9px; }
+.pv-year { font-size: 11px; fill: var(--pv-ink); }
+
+/* paredes */
+.pv-panel {
+  position: absolute;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+.pv-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  outline: 0.5px solid rgba(0, 0, 0, 0.25);
+  transition: filter 0.4s ease, opacity 0.4s ease;
+}
+.pv-back { transform: rotateY(180deg); }
+
+.pv-hovering .pv-face,
+.pv-focused .pv-face { filter: grayscale(1) contrast(0.85); opacity: 0.45; }
+.pv-hovering .pv-panel:hover .pv-face { filter: none; opacity: 1; }
+
+/* linhas de chamada e legendas */
+.pv-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.pv-leader {
+  fill: none;
+  stroke: var(--pv-line);
+  stroke-width: 0.6;
+  transition: stroke 0.3s, opacity 0.3s;
+}
+.pv-dot { fill: var(--pv-ink); transition: opacity 0.3s; }
+.pv-leader[data-state="far"], .pv-dot[data-state="far"] { opacity: 0.35; }
+.pv-leader[data-state="off"], .pv-dot[data-state="off"] { opacity: 0.12; }
+.pv-leader[data-state="on"] { stroke: var(--pv-ink); }
+
+.pv-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pv-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 220px;
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: var(--pv-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: opacity 0.3s, color 0.3s;
+}
+.pv-right { text-align: left; }
+.pv-label:not(.pv-right) { text-align: right; }
+.pv-l-title { text-transform: uppercase; letter-spacing: 0.02em; }
+.pv-l-meta { color: var(--pv-line); }
+.pv-label[data-state="far"] { opacity: 0.4; }
+.pv-label[data-state="off"] { opacity: 0.1; }
+
+/* ficha do projeto em foco */
+.pv-info {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  max-width: 420px;
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: auto;
+}
+.pv-info:empty { display: none; }
+.pv-i-title { font-weight: 500; }
+.pv-i-meta, .pv-i-place { font-family: var(--pv-mono); font-size: 11px; color: #666; margin-top: 4px; }
+.pv-i-nav { display: flex; gap: 14px; margin-top: 12px; flex-wrap: wrap; }
+.pv-i-nav button, .pv-i-link {
+  font: inherit;
+  font-family: var(--pv-mono);
+  font-size: 11px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--pv-ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pv-hint {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  font-family: var(--pv-mono);
+  font-size: 10.5px;
+  color: var(--pv-line);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.pv-focused .pv-hint { opacity: 0; }
+
+/* ecrãs estreitos: só o título na legenda, a ficha ocupa a largura */
+.pv-narrow .pv-label { font-size: 9px; }
+.pv-narrow .pv-l-meta { display: none; }
+.pv-narrow .pv-label[data-state="on"] .pv-l-meta { display: block; }
+.pv-narrow .pv-info { left: 14px; right: 14px; bottom: 14px; max-width: none; font-size: 14px; }
+.pv-narrow .pv-hint { left: 14px; right: auto; bottom: 14px; }
