@@ -157,7 +157,7 @@
         base = Math.min(W / (2 * LABEL_R + 260), H / (2 * OUTER * Math.cos(1.02) + 2 * 260));
         cx = W / 2; cy = H / 2 + 30;
       }
-      if (was !== narrow && focused < 0) goal.tilt = restTilt();
+      if (focused < 0) goal.tilt = restTilt();
     }
 
     function project(x, y, z, v) {
